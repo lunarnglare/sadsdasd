@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Фитнес Трекер</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --tg-theme-bg-color: #ffffff;
+            --tg-theme-text-color: #000000;
+            --tg-theme-hint-color: #8e8e93;
+            --tg-theme-link-color: #007aff;
+            --tg-theme-button-color: #007aff;
+            --tg-theme-button-text-color: #ffffff;
+            --tg-theme-secondary-bg-color: #f2f2f7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color);
+            color: var(--tg-theme-text-color);
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 20px;
+            background: var(--tg-theme-secondary-bg-color);
+            border-radius: 16px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 15px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--tg-theme-secondary-bg-color);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 20px;
+            gap: 4px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--tg-theme-hint-color);
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: var(--tg-theme-button-color);
+            color: var(--tg-theme-button-text-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--tg-theme-secondary-bg-color);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card {
+            background: var(--tg-theme-button-color);
+            padding: 20px;
+            border-radius: 14px;
+            color: white;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--tg-theme-hint-color);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            background: var(--tg-theme-bg-color);
+            border-radius: 10px;
+            font-size: 16px;
+            color: var(--tg-theme-text-color);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--tg-theme-button-color);
+            color: var(--tg-theme-button-text-color);
+            margin-top: 8px;
+        }
+
+        .btn:active {
+            opacity: 0.8;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            background: var(--tg-theme-bg-color);
+        }
+
+        .calendar-day.completed {
+            background: #34c759;
+            color: white;
+        }
+
+        .calendar-day.today {
+            border: 2px solid var(--tg-theme-button-color);
+        }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .calendar-header-day {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .chart-container {
+            height: 200px;
+            background: var(--tg-theme-bg-color);
+            border-radius: 12px;
+            padding: 12px;
+            margin: 16px 0;
+        }
+
+        .progress-item {
+            padding: 14px;
+            background: var(--tg-theme-bg-color);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .progress-date {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .delete-btn {
+            background: #ff3b30;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .workout-item {
+            padding: 14px;
+            background: var(--tg-theme-bg-color);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .workout-info {
+            flex: 1;
+        }
+
+        .workout-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .workout-time {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .workout-check {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--tg-theme-hint-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .workout-check.completed {
+            background: #34c759;
+            border-color: #34c759;
+        }
+
+        .workout-check.completed::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .week-badge {
+            background: var(--tg-theme-button-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar-container {
+            background: var(--tg-theme-bg-color);
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #34c759;
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .sync-status {
+            text-align: center;
+            padding: 8px;
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+            margin-bottom: 12px;
+        }
+
+        .sync-status.synced {
+            color: #34c759;
+        }
+    </style>
+</head>
+<body>
+    <div class="sync-status" id="syncStatus">☁️ Синхронизация...</div>
+
+    <div class="header">
+        <h1>💪 Фитнес Трекер</h1>
+        <p id="userName">Добро пожаловать!</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('dashboard')">Главная</button>
+        <button class="tab" onclick="switchTab('measurements')">Замеры</button>
+        <button class="tab" onclick="switchTab('workouts')">Тренировки</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="tab-content active">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="currentWeight">130.0</div>
+                <div class="stat-label">Текущий вес (кг)</div>
+            </div>
+            <div class="stat-card" style="background: #34c759;">
+                <div class="stat-value" id="totalLoss">0.0</div>
+                <div class="stat-label">Потеряно (кг)</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📊 График</div>
+            <div class="chart-container">
+                <canvas id="weightChart" style="width: 100%; height: 100%;"></canvas>
+            </div>
+            <div id="weightChartEmpty" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📈</div>
+                <p>Добавьте первый замер</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📅 Календарь</div>
+            <span class="week-badge" id="currentWeek">Неделя 1</span>
+            <div class="calendar-header">
+                <div class="calendar-header-day">ПН</div>
+                <div class="calendar-header-day">ВТ</div>
+                <div class="calendar-header-day">СР</div>
+                <div class="calendar-header-day">ЧТ</div>
+                <div class="calendar-header-day">ПТ</div>
+                <div class="calendar-header-day">СБ</div>
+                <div class="calendar-header-day">ВС</div>
+            </div>
+            <div class="calendar" id="calendar"></div>
+        </div>
+    </div>
+
+    <!-- Measurements -->
+    <div id="measurements" class="tab-content">
+        <div class="card">
+            <div class="card-title">⚖️ Добавить вес</div>
+            <div class="input-group">
+                <label>Дата</label>
+                <input type="date" id="weightDate">
+            </div>
+            <div class="input-group">
+                <label>Вес (кг)</label>
+                <input type="number" id="weightValue" step="0.1" placeholder="130.0">
+            </div>
+            <button class="btn" onclick="addWeight()">Добавить</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📏 Добавить объёмы</div>
+            <div class="input-group">
+                <label>Дата</label>
+                <input type="date" id="measurementDate">
+            </div>
+            <div class="input-group">
+                <label>Талия (см)</label>
+                <input type="number" id="waistValue" step="0.1">
+            </div>
+            <div class="input-group">
+                <label>Бёдра (см)</label>
+                <input type="number" id="hipsValue" step="0.1">
+            </div>
+            <button class="btn" onclick="addMeasurement()">Добавить</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📝 История</div>
+            <div id="measurementHistory"></div>
+        </div>
+    </div>
+
+    <!-- Workouts -->
+    <div id="workouts" class="tab-content">
+        <div class="card">
+            <div class="card-title">🗓️ Сегодня</div>
+            <div id="todayWorkout"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">✅ Прогресс</div>
+            <div style="text-align: center; margin: 12px 0; font-size: 28px; font-weight: 700;">
+                <span id="completedCount">0</span> / <span id="totalWorkouts">16</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📋 История</div>
+            <div id="workoutHistory"></div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        let data = {
+            weights: [],
+            measurements: [],
+            workouts: [],
+            startDate: null,
+            startWeight: 130
+        };
+
+        const workoutDays = {
+            1: { name: 'Тренировка А', duration: '30-35 мин' },
+            3: { name: 'Тренировка Б', duration: '35-40 мин' },
+            5: { name: 'Тренировка А', duration: '30-35 мин' },
+            6: { name: 'Тренировка Б', duration: '35-40 мин' }
+        };
+
+        // Initialize
+        async function init() {
+            // Set user name
+            if (tg.initDataUnsafe?.user) {
+                document.getElementById('userName').textContent = 
+                    `Привет, ${tg.initDataUnsafe.user.first_name}!`;
+            }
+
+            // Load data from Telegram Cloud Storage
+            await loadData();
+            setDefaultDates();
+            updateDashboard();
+        }
+
+        // Load data from Telegram Cloud Storage
+        async function loadData() {
+            try {
+                const keys = ['weights', 'measurements', 'workouts', 'startDate', 'startWeight'];
+                
+                tg.CloudStorage.getItems(keys, (error, result) => {
+                    if (error) {
+                        console.error('Load error:', error);
+                        updateSyncStatus('error');
+                        // Fallback to localStorage
+                        const saved = localStorage.getItem('fitnessTrackerData');
+                        if (saved) data = JSON.parse(saved);
+                        else data.startDate = new Date().toISOString().split('T')[0];
+                        return;
+                    }
+
+                    if (result.weights) data.weights = JSON.parse(result.weights);
+                    if (result.measurements) data.measurements = JSON.parse(result.measurements);
+                    if (result.workouts) data.workouts = JSON.parse(result.workouts);
+                    if (result.startDate) data.startDate = result.startDate;
+                    if (result.startWeight) data.startWeight = parseFloat(result.startWeight);
+                    
+                    if (!data.startDate) {
+                        data.startDate = new Date().toISOString().split('T')[0];
+                    }
+
+                    updateSyncStatus('synced');
+                });
+            } catch (e) {
+                console.error('Load error:', e);
+                updateSyncStatus('error');
+            }
+        }
+
+        // Save data to Telegram Cloud Storage
+        async function saveData() {
+            try {
+                const items = {
+                    weights: JSON.stringify(data.weights),
+                    measurements: JSON.stringify(data.measurements),
+                    workouts: JSON.stringify(data.workouts),
+                    startDate: data.startDate,
+                    startWeight: data.startWeight.toString()
+                };
+
+                tg.CloudStorage.setItem('weights', items.weights);
+                tg.CloudStorage.setItem('measurements', items.measurements);
+                tg.CloudStorage.setItem('workouts', items.workouts);
+                tg.CloudStorage.setItem('startDate', items.startDate);
+                tg.CloudStorage.setItem('startWeight', items.startWeight);
+
+                // Also save to localStorage as backup
+                localStorage.setItem('fitnessTrackerData', JSON.stringify(data));
+                
+                updateSyncStatus('synced');
+            } catch (e) {
+                console.error('Save error:', e);
+                updateSyncStatus('error');
+            }
+        }
+
+        function updateSyncStatus(status) {
+            const elem = document.getElementById('syncStatus');
+            if (status === 'synced') {
+                elem.textContent = '✅ Синхронизировано';
+                elem.className = 'sync-status synced';
+            } else if (status === 'error') {
+                elem.textContent = '⚠️ Локальное хранилище';
+                elem.className = 'sync-status';
+            } else {
+                elem.textContent = '☁️ Синхронизация...';
+                elem.className = 'sync-status';
+            }
+        }
+
+        function switchTab(tabName) {
+            tg.HapticFeedback.impactOccurred('light');
+            
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'dashboard') updateDashboard();
+            else if (tabName === 'measurements') updateMeasurementHistory();
+            else if (tabName === 'workouts') updateWorkoutTab();
+        }
+
+        function addWeight() {
+            const date = document.getElementById('weightDate').value;
+            const weight = parseFloat(document.getElementById('weightValue').value);
+
+            if (!date || !weight) {
+                tg.showAlert('Заполните все поля');
+                return;
+            }
+
+            data.weights.push({ date, weight });
+            data.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveData();
+            
+            document.getElementById('weightValue').value = '';
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showPopup({ message: 'Вес добавлен!' });
+            updateDashboard();
+        }
+
+        function addMeasurement() {
+            const date = document.getElementById('measurementDate').value;
+            const waist = parseFloat(document.getElementById('waistValue').value);
+            const hips = parseFloat(document.getElementById('hipsValue').value);
+
+            if (!date || !waist || !hips) {
+                tg.showAlert('Заполните все поля');
+                return;
+            }
+
+            data.measurements.push({ date, waist, hips });
+            data.measurements.sort((a, b) => new Date(a.date) - new Date(b.date));
+            saveData();
+            
+            document.getElementById('waistValue').value = '';
+            document.getElementById('hipsValue').value = '';
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showPopup({ message: 'Замеры добавлены!' });
+            updateMeasurementHistory();
+        }
+
+        function updateDashboard() {
+            const latestWeight = data.weights.length > 0 ? 
+                data.weights[data.weights.length - 1].weight : data.startWeight;
+            document.getElementById('currentWeight').textContent = latestWeight.toFixed(1);
+            
+            const totalLoss = data.startWeight - latestWeight;
+            document.getElementById('totalLoss').textContent = totalLoss.toFixed(1);
+
+            updateCalendar();
+            updateWeightChart();
+        }
+
+        function updateCalendar() {
+            const calendar = document.getElementById('calendar');
+            calendar.innerHTML = '';
+
+            const today = new Date();
+            const startDate = new Date(data.startDate);
+            const daysDiff = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+            const currentWeek = Math.min(Math.floor(daysDiff / 7) + 1, 4);
+            
+            document.getElementById('currentWeek').textContent = `Неделя ${currentWeek}`;
+
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const startingDayOfWeek = firstDay.getDay() || 7;
+            const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+
+            for (let i = 1; i < startingDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day';
+                emptyDay.style.opacity = '0';
+                calendar.appendChild(emptyDay);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'calendar-day';
+                dayDiv.textContent = day;
+
+                const currentDate = new Date(today.getFullYear(), today.getMonth(), day);
+                const dateString = currentDate.toISOString().split('T')[0];
+                const dayOfWeek = currentDate.getDay() || 7;
+
+                if (day === today.getDate()) dayDiv.classList.add('today');
+
+                if (workoutDays[dayOfWeek] && currentDate >= startDate && currentDate <= today) {
+                    const workout = data.workouts.find(w => w.date === dateString);
+                    if (workout && workout.completed) {
+                        dayDiv.classList.add('completed');
+                    }
+                }
+
+                calendar.appendChild(dayDiv);
+            }
+        }
+
+        function updateWeightChart() {
+            const canvas = document.getElementById('weightChart');
+            const emptyState = document.getElementById('weightChartEmpty');
+
+            if (data.weights.length === 0) {
+                canvas.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            canvas.style.display = 'block';
+            emptyState.style.display = 'none';
+
+            const ctx = canvas.getContext('2d');
+            const width = canvas.offsetWidth;
+            const height = 176;
+            canvas.width = width;
+            canvas.height = height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const weights = data.weights.map(w => w.weight);
+            const maxWeight = Math.max(...weights);
+            const minWeight = Math.min(...weights);
+            const range = maxWeight - minWeight || 10;
+
+            ctx.strokeStyle = '#007aff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            weights.forEach((weight, i) => {
+                const x = (width / (weights.length - 1 || 1)) * i;
+                const y = height - ((weight - minWeight) / range) * height;
+                
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.stroke();
+
+            weights.forEach((weight, i) => {
+                const x = (width / (weights.length - 1 || 1)) * i;
+                const y = height - ((weight - minWeight) / range) * height;
+                
+                ctx.fillStyle = '#007aff';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function updateMeasurementHistory() {
+            const history = document.getElementById('measurementHistory');
+            
+            if (data.measurements.length === 0 && data.weights.length === 0) {
+                history.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Нет данных</p></div>';
+                return;
+            }
+
+            let html = '';
+
+            [...data.weights].reverse().forEach(item => {
+                html += `
+                    <div class="progress-item">
+                        <div>
+                            <div class="progress-value">${item.weight} кг</div>
+                            <div class="progress-date">${formatDate(item.date)}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteWeight('${item.date}')">×</button>
+                    </div>
+                `;
+            });
+
+            [...data.measurements].reverse().forEach(item => {
+                html += `
+                    <div class="progress-item">
+                        <div>
+                            <div class="progress-value">Т: ${item.waist} • Б: ${item.hips}</div>
+                            <div class="progress-date">${formatDate(item.date)}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteMeasurement('${item.date}')">×</button>
+                    </div>
+                `;
+            });
+
+            history.innerHTML = html;
+        }
+
+        function deleteWeight(date) {
+            tg.HapticFeedback.impactOccurred('medium');
+            data.weights = data.weights.filter(w => w.date !== date);
+            saveData();
+            updateMeasurementHistory();
+            updateDashboard();
+        }
+
+        function deleteMeasurement(date) {
+            tg.HapticFeedback.impactOccurred('medium');
+            data.measurements = data.measurements.filter(m => m.date !== date);
+            saveData();
+            updateMeasurementHistory();
+        }
+
+        function updateWorkoutTab() {
+            updateTodayWorkout();
+            updateWorkoutHistory();
+            updateWorkoutProgress();
+        }
+
+        function updateTodayWorkout() {
+            const container = document.getElementById('todayWorkout');
+            const today = new Date();
+            const dayOfWeek = today.getDay() || 7;
+            const todayString = today.toISOString().split('T')[0];
+
+            if (!workoutDays[dayOfWeek]) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">😴</div><p>Сегодня отдых</p></div>';
+                return;
+            }
+
+            const workout = workoutDays[dayOfWeek];
+            const existing = data.workouts.find(w => w.date === todayString);
+            const isCompleted = existing && existing.completed;
+
+            container.innerHTML = `
+                <div class="workout-item">
+                    <div class="workout-info">
+                        <div class="workout-name">${workout.name}</div>
+                        <div class="workout-time">${workout.duration}</div>
+                    </div>
+                    <div class="workout-check ${isCompleted ? 'completed' : ''}" 
+                         onclick="toggleWorkout('${todayString}', '${workout.name}', '${workout.duration}')"></div>
+                </div>
+            `;
+        }
+
+        function toggleWorkout(date, name, duration) {
+            tg.HapticFeedback.impactOccurred('medium');
+            
+            const existingIndex = data.workouts.findIndex(w => w.date === date);
+            
+            if (existingIndex >= 0) {
+                data.workouts[existingIndex].completed = !data.workouts[existingIndex].completed;
+                if (!data.workouts[existingIndex].completed) {
+                    data.workouts.splice(existingIndex, 1);
+                }
+            } else {
+                data.workouts.push({ date, name, duration, completed: true });
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+
+            saveData();
+            updateWorkoutTab();
+            updateCalendar();
+        }
+
+        function updateWorkoutHistory() {
+            const history = document.getElementById('workoutHistory');
+            const completed = data.workouts.filter(w => w.completed)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (completed.length === 0) {
+                history.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🏃</div><p>Начните тренировку!</p></div>';
+                return;
+            }
+
+            let html = '';
+            completed.forEach(workout => {
+                html += `
+                    <div class="workout-item">
+                        <div class="workout-info">
+                            <div class="workout-name">${workout.name}</div>
+                            <div class="workout-time">${formatDate(workout.date)} • ${workout.duration}</div>
+                        </div>
+                        <div style="color: #34c759; font-size: 20px;">✓</div>
+                    </div>
+                `;
+            });
+            history.innerHTML = html;
+        }
+
+        function updateWorkoutProgress() {
+            const today = new Date();
+            const startDate = new Date(data.startDate);
+            const daysDiff = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+            const weeksCompleted = Math.min(Math.floor(daysDiff / 7), 4);
+            const totalExpectedWorkouts = weeksCompleted * 4;
+            const completedWorkouts = data.workouts.filter(w => w.completed).length;
+            const percentage = totalExpectedWorkouts > 0 ? 
+                (completedWorkouts / totalExpectedWorkouts) * 100 : 0;
+
+            document.getElementById('completedCount').textContent = completedWorkouts;
+            document.getElementById('totalWorkouts').textContent = totalExpectedWorkouts;
+            document.getElementById('progressBar').style.width = percentage + '%';
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('weightDate').value = today;
+            document.getElementById('measurementDate').value = today;
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
